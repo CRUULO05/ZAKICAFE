@@ -1,0 +1,1217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Suki Spot — Digital Loyalty Prototype</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+          colors: {
+            cream: '#FAF7F2',
+            espresso: '#1E1B18',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #F2EFE9;
+      color: #1E1B18;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Subtle dot pattern background for desktop framing */
+    .bg-pattern {
+      background-image: radial-gradient(#d6d0c4 1px, transparent 1px);
+      background-size: 20px 20px;
+    }
+
+    /* Custom scrollbar for clean mobile feel */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #d6d0c4;
+      border-radius: 9999px;
+    }
+
+    /* Toast animation */
+    @keyframes slideUpFade {
+      0% { opacity: 0; transform: translate(-50%, 16px) scale(0.96); }
+      100% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+    }
+    .toast-enter {
+      animation: slideUpFade 0.25s ease-out forwards;
+    }
+
+    /* Scanner laser animation */
+    @keyframes scanLine {
+      0% { top: 8%; opacity: 0.4; }
+      50% { top: 88%; opacity: 1; }
+      100% { top: 8%; opacity: 0.4; }
+    }
+    .scan-laser {
+      animation: scanLine 1.6s ease-in-out infinite;
+    }
+
+    /* Card shimmer */
+    .card-gloss {
+      background: linear-gradient(135deg, rgba(255,255,255,0.18) 0%, rgba(255,255,255,0) 55%);
+    }
+  </style>
+</head>
+<body class="bg-pattern min-h-screen flex flex-col items-center justify-start py-0 sm:py-6 px-0 sm:px-4">
+
+  <!-- App Container (Mobile-first frame on desktop, full-screen on mobile) -->
+  <div class="w-full sm:max-w-[440px] min-h-screen sm:min-h-[820px] bg-cream sm:rounded-[28px] sm:shadow-2xl sm:border sm:border-stone-200/80 flex flex-col overflow-hidden relative">
+
+    <!-- Sticky Header & Mode Switcher -->
+    <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-stone-200/80 px-4 pt-4 pb-3">
+      <div class="flex items-center justify-between mb-3">
+        <div class="flex items-center gap-2.5">
+          <div id="brand-icon" class="w-9 h-9 rounded-xl flex items-center justify-center text-white font-bold shadow-sm transition-colors duration-300">
+            <!-- Inline SVG Logo Mark -->
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 7h18M5 11h14M5 15h10M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2z" />
+            </svg>
+          </div>
+          <div>
+            <div class="flex items-center gap-1.5">
+              <h1 class="text-base font-extrabold tracking-tight leading-none text-espresso">Suki Spot</h1>
+              <span class="text-[10px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded-full bg-stone-100 text-stone-600">Demo</span>
+            </div>
+            <p id="header-store-name" class="text-xs text-stone-500 mt-0.5 truncate max-w-[180px]">Kape Lokal Cafe</p>
+          </div>
+        </div>
+
+        <!-- Active Customer Quick Pill -->
+        <button onclick="openCustomerPicker()" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-stone-100 hover:bg-stone-200/80 transition text-xs font-medium text-stone-700" title="Switch active customer">
+          <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+          <span id="header-customer-short" class="max-w-[90px] truncate">Juan D.</span>
+          <svg class="w-3.5 h-3.5 text-stone-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Crisp 3-Way Mode Switcher -->
+      <nav class="grid grid-cols-3 gap-1 p-1 bg-stone-100 rounded-2xl" role="tablist">
+        <button data-tab="customer" onclick="switchTab('customer')" class="tab-btn py-2 px-2 rounded-xl text-xs font-semibold transition-all flex items-center justify-center gap-1">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/>
+          </svg>
+          Customer
+        </button>
+        <button data-tab="cashier" onclick="switchTab('cashier')" class="tab-btn py-2 px-2 rounded-xl text-xs font-semibold transition-all flex items-center justify-center gap-1">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"/>
+          </svg>
+          Cashier
+        </button>
+        <button data-tab="settings" onclick="switchTab('settings')" class="tab-btn py-2 px-2 rounded-xl text-xs font-semibold transition-all flex items-center justify-center gap-1">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+          </svg>
+          Settings
+        </button>
+      </nav>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 overflow-y-auto px-4 py-4 space-y-5 pb-10">
+
+      <!-- =========================
+           VIEW 1: CUSTOMER CARD
+      ========================== -->
+      <section id="view-customer" class="space-y-5">
+
+        <!-- Digital Loyalty Card -->
+        <div id="loyalty-card" class="relative overflow-hidden rounded-3xl text-white p-5 shadow-xl transition-all duration-300">
+          <div class="card-gloss absolute inset-0 pointer-events-none"></div>
+          <div class="absolute -right-10 -top-10 w-36 h-36 rounded-full bg-white/10 pointer-events-none"></div>
+          <div class="absolute -left-8 -bottom-12 w-32 h-32 rounded-full bg-black/10 pointer-events-none"></div>
+
+          <div class="relative z-10 flex items-start justify-between">
+            <div>
+              <p id="card-business-type" class="text-[11px] font-semibold uppercase tracking-widest text-white/80">Local Cafe</p>
+              <h2 id="card-store-name" class="text-xl font-extrabold tracking-tight mt-0.5">Kape Lokal Cafe</h2>
+            </div>
+            <div class="bg-white/20 backdrop-blur-sm px-2.5 py-1 rounded-full text-[11px] font-semibold">
+              ₱<span id="card-rate-spend">100</span> = <span id="card-rate-pts">5</span> pts
+            </div>
+          </div>
+
+          <div class="relative z-10 flex items-end justify-between mt-6 gap-3">
+            <div>
+              <p class="text-[11px] text-white/75 uppercase tracking-wider font-medium">Available Points</p>
+              <div class="flex items-baseline gap-1.5 mt-0.5">
+                <span id="card-points" class="text-4xl font-extrabold tracking-tight">120</span>
+                <span class="text-sm font-semibold text-white/85">pts</span>
+              </div>
+              <p class="text-xs text-white/85 mt-2 font-medium flex items-center gap-1.5">
+                <span id="card-customer-name">Juan Dela Cruz</span>
+                <button onclick="openEditNameModal()" class="p-1 rounded-lg bg-white/15 hover:bg-white/25 transition" title="Edit name">
+                  <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/>
+                  </svg>
+                </button>
+              </p>
+            </div>
+
+            <!-- Simulated QR Code Tile -->
+            <button onclick="openQrZoomModal()" class="bg-white p-2 rounded-2xl shadow-md hover:scale-105 active:scale-95 transition shrink-0 text-center" title="Tap to enlarge QR">
+              <div id="card-qr-svg" class="w-16 h-16"></div>
+              <p id="card-member-id" class="text-[9px] font-bold text-stone-700 mt-1 tracking-wider">SUKI-1042</p>
+            </button>
+          </div>
+
+          <!-- Progress toward next reward -->
+          <div class="relative z-10 mt-5 pt-4 border-t border-white/20">
+            <div class="flex items-center justify-between text-xs font-medium mb-1.5">
+              <span id="card-progress-label">Next reward in 80 pts</span>
+              <span id="card-progress-pct" class="font-bold">60%</span>
+            </div>
+            <div class="w-full h-2.5 bg-black/25 rounded-full overflow-hidden">
+              <div id="card-progress-bar" class="h-full bg-white rounded-full transition-all duration-500" style="width: 60%"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quick Hint Banner -->
+        <div class="flex items-start gap-2.5 bg-amber-50 border border-amber-200/70 rounded-2xl px-3.5 py-2.5 text-xs text-amber-900">
+          <svg class="w-4 h-4 text-amber-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+          </svg>
+          <p>Show your QR code at the counter to earn points. Demo Cashier PIN is <strong class="font-bold">1234</strong>.</p>
+        </div>
+
+        <!-- Rewards Catalog -->
+        <div class="space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-bold text-espresso">Available Rewards</h3>
+            <span class="text-[11px] font-medium text-stone-500">Tap to redeem</span>
+          </div>
+          <div id="customer-rewards-list" class="space-y-2.5"></div>
+        </div>
+
+        <!-- Invite a Friend / Referral Card -->
+        <div class="bg-white rounded-3xl p-4 border border-stone-200/80 shadow-sm space-y-3">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-50 text-emerald-700 border border-emerald-200">
+                Referral Bonus
+              </span>
+              <h3 class="text-sm font-bold text-espresso mt-1.5">Invite a Friend, Earn +25 pts</h3>
+              <p class="text-xs text-stone-500 mt-0.5">Turn your suki into your campaign team. Share your code and get bonus points when they scan.</p>
+            </div>
+            <div class="w-10 h-10 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/>
+              </svg>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2 bg-stone-50 border border-stone-200 rounded-2xl p-2 pl-3.5">
+            <div class="flex-1 min-w-0">
+              <p class="text-[10px] text-stone-400 uppercase font-semibold tracking-wider">Your Referral Code</p>
+              <p id="referral-code-text" class="text-sm font-extrabold text-espresso tracking-wide truncate">JUAN-SUKI</p>
+            </div>
+            <button onclick="copyReferralCode()" class="px-3 py-2 rounded-xl bg-white border border-stone-200 hover:bg-stone-100 text-xs font-semibold text-stone-700 transition">
+              Copy
+            </button>
+          </div>
+
+          <button onclick="simulateReferral()" class="w-full py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white text-xs font-bold shadow-sm transition flex items-center justify-center gap-1.5">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
+            </svg>
+            Simulate Friend Referral (+25 pts)
+          </button>
+        </div>
+
+        <!-- Customer Transaction History -->
+        <div class="space-y-2.5">
+          <h3 class="text-sm font-bold text-espresso">Recent Activity</h3>
+          <div id="customer-history-list" class="bg-white rounded-3xl border border-stone-200/80 divide-y divide-stone-100 overflow-hidden shadow-sm"></div>
+        </div>
+      </section>
+
+      <!-- =========================
+           VIEW 2: CASHIER TERMINAL
+      ========================== -->
+      <section id="view-cashier" class="hidden space-y-5">
+
+        <!-- Customer Lookup & Scan -->
+        <div class="bg-white rounded-3xl p-4 border border-stone-200/80 shadow-sm space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-bold text-espresso">Select Customer</h2>
+            <button onclick="openAddCustomerModal()" class="text-xs font-semibold text-emerald-700 hover:text-emerald-800 flex items-center gap-1">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
+              </svg>
+              Add Customer
+            </button>
+          </div>
+
+          <div class="flex gap-2">
+            <select id="cashier-customer-select" onchange="selectCustomer(this.value)" class="flex-1 bg-stone-50 border border-stone-200 rounded-2xl px-3.5 py-2.5 text-sm font-medium text-espresso focus:outline-none focus:ring-2 focus:ring-stone-400">
+            </select>
+            <button onclick="openQrScannerModal()" class="px-3.5 py-2.5 rounded-2xl bg-espresso hover:bg-stone-800 text-white text-xs font-bold flex items-center gap-1.5 shrink-0 transition active:scale-95">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 7V5a1 1 0 011-1h2m10 0h2a1 1 0 011 1v2m0 10v2a1 1 0 01-1 1h-2M7 20H5a1 1 0 01-1-1v-2M7 12h10"/>
+              </svg>
+              Scan QR
+            </button>
+          </div>
+
+          <div class="flex items-center justify-between bg-stone-50 rounded-2xl px-3.5 py-2.5">
+            <div>
+              <p class="text-[11px] text-stone-500 font-medium">Current Balance</p>
+              <p class="text-lg font-extrabold text-espresso"><span id="cashier-customer-pts">120</span> <span class="text-xs font-semibold text-stone-500">pts</span></p>
+            </div>
+            <div class="text-right">
+              <p class="text-[11px] text-stone-500 font-medium">Member ID</p>
+              <p id="cashier-customer-id" class="text-xs font-bold text-stone-700 tracking-wide">SUKI-1042</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Award Points Terminal -->
+        <div class="bg-white rounded-3xl p-4 border border-stone-200/80 shadow-sm space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-bold text-espresso">Record Purchase (₱)</h2>
+            <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-stone-100 text-stone-600">
+              ₱<span id="cashier-rate-spend">100</span> = <span id="cashier-rate-pts">5</span> pts
+            </span>
+          </div>
+
+          <div class="relative">
+            <span class="absolute left-4 top-1/2 -translate-y-1/2 text-xl font-bold text-stone-400">₱</span>
+            <input id="purchase-amount" type="number" min="0" step="10" value="250" oninput="updatePointsPreview()" class="w-full pl-10 pr-4 py-3.5 bg-stone-50 border border-stone-200 rounded-2xl text-2xl font-extrabold text-espresso focus:outline-none focus:ring-2 focus:ring-emerald-500" placeholder="0" />
+          </div>
+
+          <!-- Quick Add Buttons -->
+          <div class="grid grid-cols-4 gap-2">
+            <button onclick="addAmount(100)" class="py-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-xs font-bold text-stone-700 transition">+₱100</button>
+            <button onclick="addAmount(250)" class="py-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-xs font-bold text-stone-700 transition">+₱250</button>
+            <button onclick="addAmount(500)" class="py-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-xs font-bold text-stone-700 transition">+₱500</button>
+            <button onclick="clearAmount()" class="py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-xs font-bold text-rose-600 transition">Clear</button>
+          </div>
+
+          <!-- Live Preview -->
+          <div class="flex items-center justify-between bg-emerald-50 border border-emerald-200/80 rounded-2xl px-4 py-3">
+            <span class="text-xs font-semibold text-emerald-900">Points to Award</span>
+            <span class="text-xl font-extrabold text-emerald-700">+<span id="points-preview">12</span> pts</span>
+          </div>
+
+          <!-- Optional PIN Toggle -->
+          <div class="flex items-center justify-between pt-1">
+            <label class="flex items-center gap-2 cursor-pointer text-xs text-stone-600 font-medium">
+              <input id="require-pin-toggle" type="checkbox" checked onchange="togglePinGate(this.checked)" class="w-4 h-4 rounded accent-espresso" />
+              Require 4-digit PIN (<span class="font-bold text-espresso">1234</span>)
+            </label>
+          </div>
+
+          <button id="award-points-btn" onclick="handleAwardPoints()" class="w-full py-3.5 rounded-2xl text-white text-sm font-bold shadow-md transition active:scale-[0.99] flex items-center justify-center gap-2">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
+            </svg>
+            Award Points
+          </button>
+        </div>
+
+        <!-- Quick Redeem from Cashier -->
+        <div class="space-y-2.5">
+          <h3 class="text-sm font-bold text-espresso">Quick Redeem for Customer</h3>
+          <div id="cashier-rewards-list" class="space-y-2"></div>
+        </div>
+
+        <!-- Live Store Log -->
+        <div class="space-y-2.5">
+          <h3 class="text-sm font-bold text-espresso">Live Store Log (All Customers)</h3>
+          <div id="cashier-history-list" class="bg-white rounded-3xl border border-stone-200/80 divide-y divide-stone-100 overflow-hidden shadow-sm"></div>
+        </div>
+      </section>
+
+      <!-- =========================
+           VIEW 3: STORE SETTINGS
+      ========================== -->
+      <section id="view-settings" class="hidden space-y-5">
+
+        <!-- Store Presets -->
+        <div class="bg-white rounded-3xl p-4 border border-stone-200/80 shadow-sm space-y-3">
+          <div>
+            <h2 class="text-sm font-bold text-espresso">Store Presets</h2>
+            <p class="text-xs text-stone-500 mt-0.5">Switch business type to preview branding and rewards.</p>
+          </div>
+          <div class="grid grid-cols-1 gap-2">
+            <button onclick="applyPreset('cafe')" class="preset-btn flex items-center justify-between p-3 rounded-2xl border border-stone-200 hover:border-stone-400 transition text-left">
+              <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-xl bg-amber-800 text-white flex items-center justify-center font-bold text-sm">☕</div>
+                <div>
+                  <p class="text-xs font-bold text-espresso">Kape Lokal Cafe</p>
+                  <p class="text-[11px] text-stone-500">₱100 = 5 pts • Espresso theme</p>
+                </div>
+              </div>
+              <span class="text-[11px] font-semibold text-stone-400">Apply</span>
+            </button>
+
+            <button onclick="applyPreset('bakery')" class="preset-btn flex items-center justify-between p-3 rounded-2xl border border-stone-200 hover:border-stone-400 transition text-left">
+              <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-xl bg-orange-600 text-white flex items-center justify-center font-bold text-sm">🥐</div>
+                <div>
+                  <p class="text-xs font-bold text-espresso">Pan de Pinoy Bakery</p>
+                  <p class="text-[11px] text-stone-500">₱100 = 5 pts • Warm Terracotta</p>
+                </div>
+              </div>
+              <span class="text-[11px] font-semibold text-stone-400">Apply</span>
+            </button>
+
+            <button onclick="applyPreset('barber')" class="preset-btn flex items-center justify-between p-3 rounded-2xl border border-stone-200 hover:border-stone-400 transition text-left">
+              <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-xl bg-slate-800 text-white flex items-center justify-center font-bold text-sm">✂️</div>
+                <div>
+                  <p class="text-xs font-bold text-espresso">Streetcut Barbershop</p>
+                  <p class="text-[11px] text-stone-500">₱150 = 10 pts • Charcoal Slate</p>
+                </div>
+              </div>
+              <span class="text-[11px] font-semibold text-stone-400">Apply</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Store Configuration -->
+        <div class="bg-white rounded-3xl p-4 border border-stone-200/80 shadow-sm space-y-3.5">
+          <h2 class="text-sm font-bold text-espresso">Customize Store</h2>
+
+          <div>
+            <label class="block text-xs font-semibold text-stone-600 mb-1">Store Name</label>
+            <input id="setting-store-name" type="text" class="w-full px-3.5 py-2.5 bg-stone-50 border border-stone-200 rounded-2xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-stone-400" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-stone-600 mb-1">Business Type</label>
+            <input id="setting-business-type" type="text" class="w-full px-3.5 py-2.5 bg-stone-50 border border-stone-200 rounded-2xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-stone-400" />
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-stone-600 mb-1">Every ₱ Spent</label>
+              <input id="setting-spend-unit" type="number" min="10" class="w-full px-3.5 py-2.5 bg-stone-50 border border-stone-200 rounded-2xl text-sm font-bold focus:outline-none focus:ring-2 focus:ring-stone-400" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-stone-600 mb-1">Points Earned</label>
+              <input id="setting-points-unit" type="number" min="1" class="w-full px-3.5 py-2.5 bg-stone-50 border border-stone-200 rounded-2xl text-sm font-bold focus:outline-none focus:ring-2 focus:ring-stone-400" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-stone-600 mb-1">Cashier Security PIN (4 digits)</label>
+            <input id="setting-pin" type="text" maxlength="4" class="w-full px-3.5 py-2.5 bg-stone-50 border border-stone-200 rounded-2xl text-sm font-bold tracking-widest focus:outline-none focus:ring-2 focus:ring-stone-400" />
+          </div>
+
+          <button onclick="saveStoreSettings()" class="w-full py-3 rounded-2xl bg-espresso hover:bg-stone-800 text-white text-xs font-bold transition shadow-sm">
+            Save Store Settings
+          </button>
+        </div>
+
+        <!-- Reward Tiers Editor -->
+        <div class="bg-white rounded-3xl p-4 border border-stone-200/80 shadow-sm space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-bold text-espresso">Reward Tiers</h2>
+            <button onclick="addRewardTier()" class="text-xs font-semibold text-emerald-700 hover:text-emerald-800">+ Add Tier</button>
+          </div>
+          <div id="settings-rewards-list" class="space-y-2"></div>
+        </div>
+
+        <!-- Reset Demo Data -->
+        <div class="bg-rose-50/70 rounded-3xl p-4 border border-rose-200/80 space-y-2">
+          <h3 class="text-xs font-bold text-rose-800">Reset Prototype</h3>
+          <p class="text-xs text-rose-700/90">Clears all saved changes, points, and transaction logs back to default demo data.</p>
+          <button onclick="resetDemoData()" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition">
+            Reset Demo Data
+          </button>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-2xl bg-espresso text-white text-xs font-semibold shadow-xl flex items-center gap-2 whitespace-nowrap max-w-[90vw]">
+      <span id="toast-dot" class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
+      <span id="toast-msg" class="truncate">Done!</span>
+    </div>
+
+    <!-- Modal: PIN Confirmation -->
+    <div id="modal-pin" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+      <div class="bg-white w-full max-w-xs rounded-3xl p-5 shadow-2xl space-y-4">
+        <div class="text-center">
+          <h3 class="text-base font-extrabold text-espresso">Enter Cashier PIN</h3>
+          <p id="pin-modal-desc" class="text-xs text-stone-500 mt-1">Confirm this action (Default: 1234)</p>
+        </div>
+        <input id="pin-input" type="password" inputmode="numeric" maxlength="4" placeholder="••••" class="w-full text-center text-2xl tracking-[0.5em] font-extrabold py-3 bg-stone-50 border border-stone-200 rounded-2xl focus:outline-none focus:ring-2 focus:ring-espresso" />
+        <p id="pin-error" class="hidden text-center text-xs font-semibold text-rose-600">Incorrect PIN. Try 1234.</p>
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="closePinModal()" class="py-2.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-xs font-bold text-stone-700">Cancel</button>
+          <button onclick="submitPinModal()" class="py-2.5 rounded-xl bg-espresso hover:bg-stone-800 text-xs font-bold text-white">Confirm</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal: QR Scanner Simulation -->
+    <div id="modal-scanner" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+      <div class="bg-white w-full max-w-xs rounded-3xl p-5 shadow-2xl space-y-4 text-center">
+        <h3 class="text-base font-extrabold text-espresso">Scan Customer QR</h3>
+        <div class="relative w-48 h-48 mx-auto rounded-2xl bg-stone-900 overflow-hidden flex items-center justify-center">
+          <div id="scanner-preview-qr" class="w-28 h-28 bg-white p-2 rounded-xl opacity-90"></div>
+          <div class="scan-laser absolute left-3 right-3 h-0.5 bg-emerald-400 shadow-[0_0_12px_#34d399]"></div>
+        </div>
+        <p id="scanner-status" class="text-xs text-stone-500 font-medium">Align QR code within the frame...</p>
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="closeQrScannerModal()" class="py-2.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-xs font-bold text-stone-700">Cancel</button>
+          <button onclick="simulateScanSuccess()" class="py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-xs font-bold text-white">Simulate Scan</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal: Enlarged Customer QR -->
+    <div id="modal-qr-zoom" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4" onclick="closeQrZoomModal()">
+      <div class="bg-white w-full max-w-xs rounded-3xl p-6 shadow-2xl text-center space-y-3" onclick="event.stopPropagation()">
+        <p class="text-xs font-bold uppercase tracking-wider text-stone-400">Show at Counter</p>
+        <h3 id="zoom-qr-name" class="text-lg font-extrabold text-espresso">Juan Dela Cruz</h3>
+        <div id="zoom-qr-svg" class="w-48 h-48 mx-auto bg-stone-50 p-3 rounded-2xl border border-stone-200"></div>
+        <p id="zoom-qr-id" class="text-sm font-extrabold tracking-widest text-stone-700">SUKI-1042</p>
+        <button onclick="closeQrZoomModal()" class="w-full py-2.5 rounded-xl bg-espresso text-white text-xs font-bold mt-2">Close</button>
+      </div>
+    </div>
+
+    <!-- Modal: Add New Customer -->
+    <div id="modal-add-customer" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+      <div class="bg-white w-full max-w-xs rounded-3xl p-5 shadow-2xl space-y-4">
+        <h3 class="text-base font-extrabold text-espresso">Add New Customer</h3>
+        <div>
+          <label class="block text-xs font-semibold text-stone-600 mb-1">Full Name</label>
+          <input id="new-customer-name" type="text" placeholder="e.g. Maria Santos" class="w-full px-3.5 py-2.5 bg-stone-50 border border-stone-200 rounded-2xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="closeAddCustomerModal()" class="py-2.5 rounded-xl bg-stone-100 text-xs font-bold text-stone-700">Cancel</button>
+          <button onclick="confirmAddCustomer()" class="py-2.5 rounded-xl bg-emerald-600 text-xs font-bold text-white">Add</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal: Edit Active Customer Name -->
+    <div id="modal-edit-name" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+      <div class="bg-white w-full max-w-xs rounded-3xl p-5 shadow-2xl space-y-4">
+        <h3 class="text-base font-extrabold text-espresso">Edit Customer Name</h3>
+        <input id="edit-customer-name-input" type="text" class="w-full px-3.5 py-2.5 bg-stone-50 border border-stone-200 rounded-2xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-espresso" />
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="closeEditNameModal()" class="py-2.5 rounded-xl bg-stone-100 text-xs font-bold text-stone-700">Cancel</button>
+          <button onclick="saveEditedName()" class="py-2.5 rounded-xl bg-espresso text-xs font-bold text-white">Save</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal: Quick Customer Picker -->
+    <div id="modal-customer-picker" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4" onclick="closeCustomerPicker()">
+      <div class="bg-white w-full sm:max-w-xs rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl space-y-3" onclick="event.stopPropagation()">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-extrabold text-espresso">Switch Customer</h3>
+          <button onclick="closeCustomerPicker()" class="text-xs font-semibold text-stone-400 hover:text-stone-600">Close</button>
+        </div>
+        <div id="picker-list" class="space-y-2 max-h-60 overflow-y-auto"></div>
+        <button onclick="closeCustomerPicker(); openAddCustomerModal();" class="w-full py-2.5 rounded-2xl bg-stone-100 hover:bg-stone-200 text-xs font-bold text-espresso">
+          + Add New Customer
+        </button>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    // =========================================
+    // DEFAULT DATA & PRESETS
+    // =========================================
+    const STORAGE_KEY = 'suki_spot_state_v1';
+
+    const PRESETS = {
+      cafe: {
+        storeName: 'Kape Lokal Cafe',
+        businessType: 'Specialty Coffee Shop',
+        spendUnit: 100,
+        pointsUnit: 5,
+        themeColor: '#78350F', // Warm espresso amber-900
+        accentClass: 'bg-amber-900',
+        rewards: [
+          { id: 'r1', title: 'Free Iced Coffee', points: 50 },
+          { id: 'r2', title: 'Free Artisanal Pastry', points: 100 },
+          { id: 'r3', title: 'Signature Drink + Tote Bag', points: 200 }
+        ]
+      },
+      bakery: {
+        storeName: 'Pan de Pinoy Bakery',
+        businessType: 'Neighborhood Bakery',
+        spendUnit: 100,
+        pointsUnit: 5,
+        themeColor: '#C2410C', // Warm terracotta orange-700
+        accentClass: 'bg-orange-700',
+        rewards: [
+          { id: 'r1', title: 'Free 6 pcs Pandesal', points: 40 },
+          { id: 'r2', title: 'Free Ensaymada Box', points: 100 },
+          { id: 'r3', title: 'Whole Cake Discount (₱300)', points: 200 }
+        ]
+      },
+      barber: {
+        storeName: 'Streetcut Barbershop',
+        businessType: 'Grooming & Cuts',
+        spendUnit: 150,
+        pointsUnit: 10,
+        themeColor: '#1E293B', // Crisp slate-800
+        accentClass: 'bg-slate-800',
+        rewards: [
+          { id: 'r1', title: 'Free Hot Towel Shave', points: 50 },
+          { id: 'r2', title: 'Free Classic Haircut', points: 120 },
+          { id: 'r3', title: 'Cut + Pomade Bundle', points: 220 }
+        ]
+      }
+    };
+
+    function getDefaultState() {
+      return {
+        store: {
+          storeName: PRESETS.cafe.storeName,
+          businessType: PRESETS.cafe.businessType,
+          spendUnit: PRESETS.cafe.spendUnit,
+          pointsUnit: PRESETS.cafe.pointsUnit,
+          themeColor: PRESETS.cafe.themeColor,
+          pin: '1234',
+          requirePin: true
+        },
+        rewards: JSON.parse(JSON.stringify(PRESETS.cafe.rewards)),
+        activeCustomerId: 'c1',
+        customers: [
+          { id: 'c1', name: 'Juan Dela Cruz', memberId: 'SUKI-1042', points: 120, refCode: 'JUAN-SUKI' },
+          { id: 'c2', name: 'Maria Clara', memberId: 'SUKI-1088', points: 65, refCode: 'MARIA-SUKI' },
+          { id: 'c3', name: 'Carlo Reyes', memberId: 'SUKI-1120', points: 215, refCode: 'CARLO-SUKI' }
+        ],
+        transactions: [
+          {
+            id: 't1',
+            customerId: 'c1',
+            customerName: 'Juan Dela Cruz',
+            type: 'earn',
+            title: 'Store Purchase (₱400)',
+            points: 20,
+            timestamp: Date.now() - 1000 * 60 * 60 * 3
+          },
+          {
+            id: 't2',
+            customerId: 'c1',
+            customerName: 'Juan Dela Cruz',
+            type: 'referral',
+            title: 'Referral Bonus (Friend Joined)',
+            points: 25,
+            timestamp: Date.now() - 1000 * 60 * 60 * 26
+          },
+          {
+            id: 't3',
+            customerId: 'c2',
+            customerName: 'Maria Clara',
+            type: 'redeem',
+            title: 'Redeemed: Free Iced Coffee',
+            points: -50,
+            timestamp: Date.now() - 1000 * 60 * 60 * 48
+          }
+        ]
+      };
+    }
+
+    let state = loadState();
+    let activeTab = 'customer';
+    let pendingPinCallback = null;
+    let toastTimer = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (e) {
+        console.warn('Could not load state', e);
+      }
+      return getDefaultState();
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.warn('Could not save state', e);
+      }
+    }
+
+    function getActiveCustomer() {
+      return state.customers.find(c => c.id === state.activeCustomerId) || state.customers[0];
+    }
+
+    // =========================================
+    // QR SVG GENERATOR (Simulated deterministic)
+    // =========================================
+    function generateQrSvg(seedString) {
+      let hash = 0;
+      for (let i = 0; i < seedString.length; i++) {
+        hash = ((hash << 5) - hash) + seedString.charCodeAt(i);
+        hash |= 0;
+      }
+      const size = 9;
+      let rects = '';
+      for (let y = 0; y < size; y++) {
+        for (let x = 0; x < size; x++) {
+          const isCorner =
+            (x < 3 && y < 3) ||
+            (x >= size - 3 && y < 3) ||
+            (x < 3 && y >= size - 3);
+          const bit = Math.abs(Math.sin((hash + x * 31 + y * 17))) > 0.45;
+          if (isCorner || bit) {
+            rects += `<rect x="${x * 10 + 5}" y="${y * 10 + 5}" width="8.5" height="8.5" rx="1.5" fill="#1E1B18"/>`;
+          }
+        }
+      }
+      return `<svg viewBox="0 0 100 100" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+        <rect width="100" height="100" fill="#FFFFFF"/>
+        ${rects}
+      </svg>`;
+    }
+
+    // =========================================
+    // TOAST NOTIFICATION
+    // =========================================
+    function showToast(message, color = 'bg-emerald-400') {
+      const toast = document.getElementById('toast');
+      const msg = document.getElementById('toast-msg');
+      const dot = document.getElementById('toast-dot');
+      msg.textContent = message;
+      dot.className = `w-2 h-2 rounded-full shrink-0 ${color}`;
+      toast.classList.remove('hidden');
+      toast.classList.remove('toast-enter');
+      void toast.offsetWidth; // trigger reflow
+      toast.classList.add('toast-enter');
+
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('hidden');
+      }, 2800);
+    }
+
+    // =========================================
+    // TIME FORMATTER
+    // =========================================
+    function timeAgo(ts) {
+      const diff = Math.floor((Date.now() - ts) / 1000);
+      if (diff < 60) return 'Just now';
+      if (diff < 3600) return `${Math.floor(diff / 60)}m ago`;
+      if (diff < 86400) return `${Math.floor(diff / 3600)}h ago`;
+      return `${Math.floor(diff / 86400)}d ago`;
+    }
+
+    // =========================================
+    // TAB SWITCHING
+    // =========================================
+    function switchTab(tab) {
+      activeTab = tab;
+      ['customer', 'cashier', 'settings'].forEach(t => {
+        document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tab);
+      });
+
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        const isActive = btn.dataset.tab === tab;
+        if (isActive) {
+          btn.classList.add('bg-white', 'text-espresso', 'shadow-sm');
+          btn.classList.remove('text-stone-500');
+        } else {
+          btn.classList.remove('bg-white', 'text-espresso', 'shadow-sm');
+          btn.classList.add('text-stone-500');
+        }
+      });
+
+      renderAll();
+    }
+
+    // =========================================
+    // MAIN RENDER
+    // =========================================
+    function renderAll() {
+      const customer = getActiveCustomer();
+      const { storeName, businessType, spendUnit, pointsUnit, themeColor, pin, requirePin } = state.store;
+
+      // Apply theme colors
+      document.getElementById('brand-icon').style.backgroundColor = themeColor;
+      document.getElementById('loyalty-card').style.backgroundColor = themeColor;
+      document.getElementById('award-points-btn').style.backgroundColor = themeColor;
+
+      // Header
+      document.getElementById('header-store-name').textContent = storeName;
+      const firstName = customer.name.split(' ')[0];
+      document.getElementById('header-customer-short').textContent = firstName;
+
+      // --- Customer View ---
+      document.getElementById('card-store-name').textContent = storeName;
+      document.getElementById('card-business-type').textContent = businessType;
+      document.getElementById('card-rate-spend').textContent = spendUnit;
+      document.getElementById('card-rate-pts').textContent = pointsUnit;
+      document.getElementById('card-points').textContent = customer.points;
+      document.getElementById('card-customer-name').textContent = customer.name;
+      document.getElementById('card-member-id').textContent = customer.memberId;
+      document.getElementById('card-qr-svg').innerHTML = generateQrSvg(customer.memberId);
+      document.getElementById('referral-code-text').textContent = customer.refCode;
+
+      // Next reward progress
+      const sortedRewards = [...state.rewards].sort((a, b) => a.points - b.points);
+      const nextReward = sortedRewards.find(r => r.points > customer.points) || sortedRewards[sortedRewards.length - 1];
+      if (nextReward) {
+        const pct = Math.min(100, Math.round((customer.points / nextReward.points) * 100));
+        const remaining = Math.max(0, nextReward.points - customer.points);
+        document.getElementById('card-progress-bar').style.width = `${pct}%`;
+        document.getElementById('card-progress-pct').textContent = `${pct}%`;
+        document.getElementById('card-progress-label').textContent =
+          remaining === 0 ? `Ready to redeem: ${nextReward.title}!` : `${remaining} pts to ${nextReward.title}`;
+      }
+
+      // Customer Rewards List
+      const custRewardsEl = document.getElementById('customer-rewards-list');
+      custRewardsEl.innerHTML = sortedRewards.map(r => {
+        const canRedeem = customer.points >= r.points;
+        return `
+          <div class="bg-white rounded-2xl p-3.5 border border-stone-200/80 shadow-sm flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <p class="text-sm font-bold text-espresso truncate">${r.title}</p>
+              <p class="text-xs font-semibold ${canRedeem ? 'text-emerald-600' : 'text-stone-400'} mt-0.5">${r.points} pts required</p>
+            </div>
+            <button onclick="requestRedeem('${r.id}')" ${canRedeem ? '' : 'disabled'}
+              class="px-3.5 py-2 rounded-xl text-xs font-bold shrink-0 transition ${canRedeem ? 'bg-espresso hover:bg-stone-800 text-white active:scale-95' : 'bg-stone-100 text-stone-400 cursor-not-allowed'}">
+              ${canRedeem ? 'Redeem' : 'Locked'}
+            </button>
+          </div>
+        `;
+      }).join('');
+
+      // Customer History
+      const custTx = state.transactions.filter(t => t.customerId === customer.id).slice(0, 12);
+      const custHistEl = document.getElementById('customer-history-list');
+      custHistEl.innerHTML = custTx.length ? custTx.map(renderTxRow).join('') : `<div class="p-4 text-center text-xs text-stone-400">No activity yet.</div>`;
+
+      // --- Cashier View ---
+      const selectEl = document.getElementById('cashier-customer-select');
+      selectEl.innerHTML = state.customers.map(c => `<option value="${c.id}" ${c.id === customer.id ? 'selected' : ''}>${c.name} (${c.points} pts)</option>`).join('');
+      document.getElementById('cashier-customer-pts').textContent = customer.points;
+      document.getElementById('cashier-customer-id').textContent = customer.memberId;
+      document.getElementById('cashier-rate-spend').textContent = spendUnit;
+      document.getElementById('cashier-rate-pts').textContent = pointsUnit;
+      document.getElementById('require-pin-toggle').checked = requirePin;
+      updatePointsPreview();
+
+      const cashierRewardsEl = document.getElementById('cashier-rewards-list');
+      cashierRewardsEl.innerHTML = sortedRewards.map(r => {
+        const canRedeem = customer.points >= r.points;
+        return `
+          <div class="bg-white rounded-2xl px-3.5 py-2.5 border border-stone-200/80 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <p class="text-xs font-bold text-espresso truncate">${r.title}</p>
+              <p class="text-[11px] text-stone-500">${r.points} pts</p>
+            </div>
+            <button onclick="executeRedeem('${r.id}')" ${canRedeem ? '' : 'disabled'}
+              class="px-3 py-1.5 rounded-xl text-[11px] font-bold transition ${canRedeem ? 'bg-amber-600 hover:bg-amber-700 text-white' : 'bg-stone-100 text-stone-400 cursor-not-allowed'}">
+              Redeem
+            </button>
+          </div>
+        `;
+      }).join('');
+
+      const cashierHistEl = document.getElementById('cashier-history-list');
+      cashierHistEl.innerHTML = state.transactions.slice(0, 15).map(t => renderTxRow(t, true)).join('');
+
+      // --- Settings View ---
+      document.getElementById('setting-store-name').value = storeName;
+      document.getElementById('setting-business-type').value = businessType;
+      document.getElementById('setting-spend-unit').value = spendUnit;
+      document.getElementById('setting-points-unit').value = pointsUnit;
+      document.getElementById('setting-pin').value = pin;
+
+      const setRewardsEl = document.getElementById('settings-rewards-list');
+      setRewardsEl.innerHTML = state.rewards.map((r, idx) => `
+        <div class="flex items-center gap-2">
+          <input type="text" value="${r.title}" onchange="updateRewardField(${idx}, 'title', this.value)" class="flex-1 px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs font-medium" />
+          <input type="number" min="1" value="${r.points}" onchange="updateRewardField(${idx}, 'points', this.value)" class="w-16 px-2 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs font-bold text-center" />
+          <button onclick="removeRewardTier(${idx})" class="p-2 text-rose-500 hover:bg-rose-50 rounded-xl" title="Remove">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+            </svg>
+          </button>
+        </div>
+      `).join('');
+    }
+
+    function renderTxRow(tx, showCustomer = false) {
+      const isPositive = tx.points >= 0;
+      const badgeClass = isPositive ? 'text-emerald-600' : 'text-rose-600';
+      const iconBg = tx.type === 'referral' ? 'bg-amber-50 text-amber-600' : (isPositive ? 'bg-emerald-50 text-emerald-600' : 'bg-rose-50 text-rose-600');
+      const sign = isPositive ? '+' : '';
+      return `
+        <div class="px-4 py-3 flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="w-8 h-8 rounded-xl ${iconBg} flex items-center justify-center shrink-0 text-xs font-extrabold">
+              ${tx.type === 'referral' ? '★' : (isPositive ? '+' : '−')}
+            </div>
+            <div class="min-w-0">
+              <p class="text-xs font-bold text-espresso truncate">${tx.title}</p>
+              <p class="text-[11px] text-stone-400 truncate">${showCustomer ? tx.customerName + ' • ' : ''}${timeAgo(tx.timestamp)}</p>
+            </div>
+          </div>
+          <span class="text-xs font-extrabold ${badgeClass} shrink-0">${sign}${tx.points} pts</span>
+        </div>
+      `;
+    }
+
+    // =========================================
+    // CASHIER ACTIONS
+    // =========================================
+    function selectCustomer(id) {
+      state.activeCustomerId = id;
+      saveState();
+      renderAll();
+    }
+
+    function updatePointsPreview() {
+      const amt = parseFloat(document.getElementById('purchase-amount').value) || 0;
+      const pts = Math.floor((amt / state.store.spendUnit) * state.store.pointsUnit);
+      document.getElementById('points-preview').textContent = Math.max(0, pts);
+    }
+
+    function addAmount(val) {
+      const input = document.getElementById('purchase-amount');
+      input.value = (parseFloat(input.value) || 0) + val;
+      updatePointsPreview();
+    }
+
+    function clearAmount() {
+      document.getElementById('purchase-amount').value = 0;
+      updatePointsPreview();
+    }
+
+    function togglePinGate(val) {
+      state.store.requirePin = val;
+      saveState();
+    }
+
+    function handleAwardPoints() {
+      const amt = parseFloat(document.getElementById('purchase-amount').value) || 0;
+      const pts = Math.floor((amt / state.store.spendUnit) * state.store.pointsUnit);
+      if (pts <= 0) {
+        showToast('Enter a valid purchase amount first.', 'bg-amber-400');
+        return;
+      }
+
+      const execute = () => {
+        const customer = getActiveCustomer();
+        customer.points += pts;
+        state.transactions.unshift({
+          id: 't' + Date.now(),
+          customerId: customer.id,
+          customerName: customer.name,
+          type: 'earn',
+          title: `Store Purchase (₱${amt.toLocaleString()})`,
+          points: pts,
+          timestamp: Date.now()
+        });
+        saveState();
+        renderAll();
+        showToast(`+${pts} pts awarded to ${customer.name}!`);
+      };
+
+      if (state.store.requirePin) {
+        openPinModal(`Award +${pts} pts to ${getActiveCustomer().name}`, execute);
+      } else {
+        execute();
+      }
+    }
+
+    // =========================================
+    // REDEEM & REFERRAL ACTIONS
+    // =========================================
+    function requestRedeem(rewardId) {
+      const reward = state.rewards.find(r => r.id === rewardId);
+      if (!reward) return;
+      if (state.store.requirePin) {
+        openPinModal(`Redeem "${reward.title}" (${reward.points} pts)`, () => executeRedeem(rewardId));
+      } else {
+        executeRedeem(rewardId);
+      }
+    }
+
+    function executeRedeem(rewardId) {
+      const customer = getActiveCustomer();
+      const reward = state.rewards.find(r => r.id === rewardId);
+      if (!reward || customer.points < reward.points) {
+        showToast('Not enough points for this reward.', 'bg-rose-400');
+        return;
+      }
+      customer.points -= reward.points;
+      state.transactions.unshift({
+        id: 't' + Date.now(),
+        customerId: customer.id,
+        customerName: customer.name,
+        type: 'redeem',
+        title: `Redeemed: ${reward.title}`,
+        points: -reward.points,
+        timestamp: Date.now()
+      });
+      saveState();
+      renderAll();
+      showToast(`Redeemed "${reward.title}"!`, 'bg-amber-400');
+    }
+
+    function simulateReferral() {
+      const customer = getActiveCustomer();
+      const bonus = 25;
+      customer.points += bonus;
+      state.transactions.unshift({
+        id: 't' + Date.now(),
+        customerId: customer.id,
+        customerName: customer.name,
+        type: 'referral',
+        title: 'Referral Bonus (Friend Joined)',
+        points: bonus,
+        timestamp: Date.now()
+      });
+      saveState();
+      renderAll();
+      showToast(`+${bonus} pts Referral Bonus added!`, 'bg-amber-400');
+    }
+
+    function copyReferralCode() {
+      const code = getActiveCustomer().refCode;
+      const el = document.createElement('textarea');
+      el.value = code;
+      document.body.appendChild(el);
+      el.select();
+      try {
+        document.execCommand('copy');
+        showToast(`Copied code: ${code}`);
+      } catch (e) {
+        showToast('Copy failed', 'bg-rose-400');
+      }
+      document.body.removeChild(el);
+    }
+
+    // =========================================
+    // SETTINGS ACTIONS
+    // =========================================
+    function applyPreset(key) {
+      const p = PRESETS[key];
+      if (!p) return;
+      state.store.storeName = p.storeName;
+      state.store.businessType = p.businessType;
+      state.store.spendUnit = p.spendUnit;
+      state.store.pointsUnit = p.pointsUnit;
+      state.store.themeColor = p.themeColor;
+      state.rewards = JSON.parse(JSON.stringify(p.rewards));
+      saveState();
+      renderAll();
+      showToast(`Switched to ${p.storeName}`);
+    }
+
+    function saveStoreSettings() {
+      state.store.storeName = document.getElementById('setting-store-name').value.trim() || 'Suki Spot Store';
+      state.store.businessType = document.getElementById('setting-business-type').value.trim() || 'Local Business';
+      state.store.spendUnit = Math.max(1, parseInt(document.getElementById('setting-spend-unit').value, 10) || 100);
+      state.store.pointsUnit = Math.max(1, parseInt(document.getElementById('setting-points-unit').value, 10) || 5);
+      const pinVal = document.getElementById('setting-pin').value.trim();
+      if (/^\d{4}$/.test(pinVal)) state.store.pin = pinVal;
+      saveState();
+      renderAll();
+      showToast('Store settings saved!');
+    }
+
+    function updateRewardField(idx, field, val) {
+      if (!state.rewards[idx]) return;
+      state.rewards[idx][field] = field === 'points' ? Math.max(1, parseInt(val, 10) || 10) : val.trim();
+      saveState();
+      renderAll();
+    }
+
+    function addRewardTier() {
+      state.rewards.push({ id: 'r' + Date.now(), title: 'New Reward', points: 75 });
+      saveState();
+      renderAll();
+      showToast('Reward tier added');
+    }
+
+    function removeRewardTier(idx) {
+      if (state.rewards.length <= 1) {
+        showToast('Keep at least 1 reward tier.', 'bg-amber-400');
+        return;
+      }
+      state.rewards.splice(idx, 1);
+      saveState();
+      renderAll();
+    }
+
+    function resetDemoData() {
+      state = getDefaultState();
+      saveState();
+      renderAll();
+      showToast('Demo data reset!', 'bg-rose-400');
+    }
+
+    // =========================================
+    // MODALS
+    // =========================================
+    function openPinModal(desc, callback) {
+      pendingPinCallback = callback;
+      document.getElementById('pin-modal-desc').textContent = desc + ` (PIN: ${state.store.pin})`;
+      document.getElementById('pin-input').value = '';
+      document.getElementById('pin-error').classList.add('hidden');
+      document.getElementById('modal-pin').classList.remove('hidden');
+      setTimeout(() => document.getElementById('pin-input').focus(), 100);
+    }
+
+    function closePinModal() {
+      document.getElementById('modal-pin').classList.add('hidden');
+      pendingPinCallback = null;
+    }
+
+    function submitPinModal() {
+      const val = document.getElementById('pin-input').value.trim();
+      if (val === state.store.pin) {
+        const cb = pendingPinCallback;
+        closePinModal();
+        if (cb) cb();
+      } else {
+        document.getElementById('pin-error').classList.remove('hidden');
+      }
+    }
+
+    function openQrScannerModal() {
+      const c = getActiveCustomer();
+      document.getElementById('scanner-preview-qr').innerHTML = generateQrSvg(c.memberId);
+      document.getElementById('scanner-status').textContent = 'Align customer QR within the frame...';
+      document.getElementById('modal-scanner').classList.remove('hidden');
+    }
+
+    function closeQrScannerModal() {
+      document.getElementById('modal-scanner').classList.add('hidden');
+    }
+
+    function simulateScanSuccess() {
+      const c = getActiveCustomer();
+      document.getElementById('scanner-status').textContent = `Matched: ${c.name} (${c.memberId})`;
+      setTimeout(() => {
+        closeQrScannerModal();
+        showToast(`Scanned ${c.name}!`);
+      }, 450);
+    }
+
+    function openQrZoomModal() {
+      const c = getActiveCustomer();
+      document.getElementById('zoom-qr-name').textContent = c.name;
+      document.getElementById('zoom-qr-id').textContent = c.memberId;
+      document.getElementById('zoom-qr-svg').innerHTML = generateQrSvg(c.memberId);
+      document.getElementById('modal-qr-zoom').classList.remove('hidden');
+    }
+
+    function closeQrZoomModal() {
+      document.getElementById('modal-qr-zoom').classList.add('hidden');
+    }
+
+    function openAddCustomerModal() {
+      document.getElementById('new-customer-name').value = '';
+      document.getElementById('modal-add-customer').classList.remove('hidden');
+      setTimeout(() => document.getElementById('new-customer-name').focus(), 100);
+    }
+
+    function closeAddCustomerModal() {
+      document.getElementById('modal-add-customer').classList.add('hidden');
+    }
+
+    function confirmAddCustomer() {
+      const name = document.getElementById('new-customer-name').value.trim();
+      if (!name) return;
+      const num = 1100 + Math.floor(Math.random() * 899);
+      const first = name.split(' ')[0].toUpperCase().replace(/[^A-Z]/g, '') || 'SUKI';
+      const newC = {
+        id: 'c' + Date.now(),
+        name,
+        memberId: `SUKI-${num}`,
+        points: 0,
+        refCode: `${first}-SUKI`
+      };
+      state.customers.push(newC);
+      state.activeCustomerId = newC.id;
+      saveState();
+      closeAddCustomerModal();
+      renderAll();
+      showToast(`Added ${name}!`);
+    }
+
+    function openEditNameModal() {
+      document.getElementById('edit-customer-name-input').value = getActiveCustomer().name;
+      document.getElementById('modal-edit-name').classList.remove('hidden');
+    }
+
+    function closeEditNameModal() {
+      document.getElementById('modal-edit-name').classList.add('hidden');
+    }
+
+    function saveEditedName() {
+      const val = document.getElementById('edit-customer-name-input').value.trim();
+      if (val) {
+        getActiveCustomer().name = val;
+        saveState();
+        renderAll();
+        showToast('Name updated!');
+      }
+      closeEditNameModal();
+    }
+
+    function openCustomerPicker() {
+      const list = document.getElementById('picker-list');
+      list.innerHTML = state.customers.map(c => `
+        <button onclick="selectCustomer('${c.id}'); closeCustomerPicker();" class="w-full p-3 rounded-2xl flex items-center justify-between border ${c.id === state.activeCustomerId ? 'border-espresso bg-stone-50' : 'border-stone-200 hover:bg-stone-50'} transition text-left">
+          <div>
+            <p class="text-xs font-bold text-espresso">${c.name}</p>
+            <p class="text-[11px] text-stone-400">${c.memberId}</p>
+          </div>
+          <span class="text-xs font-extrabold text-emerald-700">${c.points} pts</span>
+        </button>
+      `).join('');
+      document.getElementById('modal-customer-picker').classList.remove('hidden');
+    }
+
+    function closeCustomerPicker() {
+      document.getElementById('modal-customer-picker').classList.add('hidden');
+    }
+
+    // Boot App
+    window.addEventListener('DOMContentLoaded', () => {
+      switchTab('customer');
+    });
+  </script>
+</body>
+</html>
